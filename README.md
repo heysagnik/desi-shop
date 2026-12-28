@@ -1,26 +1,81 @@
 # Desi-Shop — Meera Vastra Bhandar
 
-Talk to Meera, a lifelike 3D shopkeeper who asks about the occasion, the budget and your taste, then lays out clothes that fit.
+A voice shopping demo. Talk to Meera, a 3D shopkeeper who asks about the occasion, your budget and your taste, then shows clothes that fit and tells you about them.
 
-## Pieces
+## Architecture
 
-| Part | Where it runs | Code |
-|---|---|---|
-| Avatar and lipsync | Browser (three.js) | `components/avatar` |
-| Shop page and garment drawings | Browser (React, SVG) | `components/{site,stage,catalog,garment}` |
-| Speech recognition (tinyasr) | Browser (WebAssembly) | `public/asr`, `lib/voice` |
-| Brain (Groq, then Inferkit, then local rules) | Vercel function | `app/api/chat`, `lib/brain` |
-| Voice (NeuTTS Mini 1) | Vercel Python function | `api/speak.py` |
+```mermaid
+flowchart LR
+  subgraph Browser
+    Mic([Microphone]) --> ASR[tinyasr<br>speech to text]
+    Typing([Typing]) --> Chat
+    ASR --> Chat[Conversation]
+    Chat --> Shelf[Product shelf]
+    Player[Audio player] --> Avatar[3D Meera<br>lipsync]
+  end
+  subgraph Vercel
+    LLM["/api/chat"]
+    TTS["/api/speak<br>NeuTTS Mini 1"]
+  end
+  Chat -- messages --> LLM
+  LLM -- streamed reply --> Chat
+  Chat -- sentence --> TTS
+  TTS -- streamed audio --> Player
+  LLM --> Groq[Groq, then Inferkit,<br>then local rules]
+```
+
+## How a turn works
+
+1. **Listen.** tinyasr runs in the browser as WebAssembly, so microphone audio stays on your device. A turn ends when its model detects you've finished, or after 1.2 seconds without new words.
+2. **Think.** The text and recent history go to `/api/chat`, which adds Meera's instructions and the stock list and streams back a reply. It tries `gpt-oss-120b`, then `gpt-oss-20b` on Groq, then Inferkit, then a rule-based fallback.
+3. **Act.** The reply carries hidden tags such as `[[show:id]]` and `[[focus:id]]` that update the shelf. The rest is split into sentences.
+4. **Speak.** Each sentence goes to `/api/speak`. Audio plays as it arrives and drives Meera's lips.
+
+| Part | Code |
+|---|---|
+| Avatar, lipsync, gestures (three.js) | `components/avatar` |
+| Shop page and garment drawings | `components/{site,stage,catalog,garment}` |
+| Conversation flow | `hooks/useConversation.ts` |
+| Speech in and out | `lib/voice`, `public/asr`, `api/speak.py` |
+| Prompt, fallback rules, reply parsing | `lib/brain`, `app/api/chat` |
+| Stock (24 items) | `data/catalog.ts` |
+
+## What it can do
+
+- Talk by voice or typing, and interrupt Meera while she's speaking
+- Recommend from the stock by occasion, budget, colour, style and who it's for
+- Show up to four picks and explain any one you tap
+- Browse by category and occasion
+- Animate Meera: lipsync, blinking, namaste and gestures
+- Fit phone and desktop screens
+
+## Limitations
+
+- **Demo shop:** the products are made up and drawn in code. There is no cart, checkout or payment.
+- **English only,** with no Indian-accented stock voice. Indian words can be mispronounced.
+- **Recognition mistakes:** noise or accents can cause wrong words, and speaker echo can be mistaken for you. Headphones help.
+- **No memory:** the chat is lost on reload, and only the last 16 messages are sent to the model.
+- **Rate limits:** Groq's free tier allows 8,000 tokens a minute per model, about five turns. After that, replies can be slower or simpler.
+- **Slow first use:** the browser downloads about 35 MB for speech recognition, and the voice model takes time to load.
+- **Not yet tested:** a Vercel deployment and real phones.
+- **No abuse protection:** `/api/chat` and `/api/speak` have no rate limit, so anyone can spend your quota.
 
 ## Run locally (Windows)
+
+Needs Node and Python. Create `.env.local` with `GROQ_API_KEY` and `HF_TOKEN` (accept the NeuTTS Mini 1 terms on Hugging Face first).
 
 ```powershell
 npm run setup   # first time only
 npm run dev     # site and voice together
 ```
 
-`.env.local` needs `GROQ_API_KEY` and `HF_TOKEN` (accept the NeuTTS Mini 1 terms on Hugging Face first).
-Optional: `TTS_VOICE` (default `carmen`), `LLM_MODEL`, `INFERKIT_API_KEY` with `INFERKIT_MODEL`.
+Optional settings: `TTS_VOICE` (default `carmen`), `LLM_MODEL`, `INFERKIT_API_KEY` with `INFERKIT_MODEL`.
+
+## Deploy to Vercel
+
+Import the repository and set `GROQ_API_KEY` and `HF_TOKEN`. The build downloads the recognition models.
+
+tinyasr is GPL-3.0 and NeuTTS has its own licence. Check both before going public.
 
 ## The avatar
 
@@ -42,15 +97,3 @@ This needs Node 22.18 or newer, because the script shares `components/avatar/lim
 
 Both licences were read at their source on 28 December 2026. Their full text ships in `public/avatar/LICENSE.txt`.
 Rocketbox asks to be cited: Gonzalez-Franco et al., "The Rocketbox Library and the Utility of Freely Available Rigged Avatars", Frontiers in Virtual Reality, 2020, [doi:10.3389/frvir.2020.561558](https://doi.org/10.3389/frvir.2020.561558).
-
-If NeuTTS or tinyasr cannot load, the page says so and typing keeps working. NeuTTS is tried again with every sentence.
-
-## Deploy to Vercel
-
-Import the project and set `GROQ_API_KEY` and `HF_TOKEN`. The build downloads the recognition models.
-
-Before going public:
-
-- `/api/chat` and `/api/speak` have no rate limit, so anyone can spend your quota.
-- tinyasr is GPL-3.0, and NeuTTS has its own licence. Check both for your use.
-- Groq's free tier allows 8,000 tokens a minute per model, about five turns.

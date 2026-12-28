@@ -3,7 +3,7 @@
   "functions": {
     "api/speak.py": {
       "maxDuration": 60,
-      "excludeFiles": "{.next/**,.venv/**,.tasks/**,node_modules/**,public/**}"
+      "excludeFiles": "{.next/**,.venv/**,node_modules/**,public/**}"
     }
   }
 }
