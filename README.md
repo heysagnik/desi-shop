@@ -21,13 +21,13 @@ flowchart LR
   LLM -- streamed reply --> Chat
   Chat -- sentence --> TTS
   TTS -- streamed audio --> Player
-  LLM --> Groq[Groq, then Inferkit,<br>then local rules]
+  LLM --> Groq[Groq, then<br>local rules]
 ```
 
 ## How a turn works
 
 1. **Listen.** tinyasr runs in the browser as WebAssembly, so microphone audio stays on your device. A turn ends when its model detects you've finished, or after 1.2 seconds without new words.
-2. **Think.** The text and recent history go to `/api/chat`, which adds Meera's instructions and the stock list and streams back a reply. It tries `gpt-oss-120b`, then `gpt-oss-20b` on Groq, then Inferkit, then a rule-based fallback.
+2. **Think.** The text and recent history go to `/api/chat`, which adds Meera's instructions and the stock list and streams back a reply. It tries `gpt-oss-120b`, then `gpt-oss-20b` on Groq, then a rule-based fallback.
 3. **Act.** The reply carries hidden tags such as `[[show:id]]` and `[[focus:id]]` that update the shelf. The rest is split into sentences.
 4. **Speak.** Each sentence goes to `/api/speak`. Audio plays as it arrives and drives Meera's lips.
 
@@ -69,13 +69,8 @@ npm run setup   # first time only
 npm run dev     # site and voice together
 ```
 
-Optional settings: `TTS_VOICE` (default `carmen`), `LLM_MODEL`, `INFERKIT_API_KEY` with `INFERKIT_MODEL`.
+Optional settings: `TTS_VOICE` (default `carmen`), `LLM_MODEL`.
 
-## Deploy to Vercel
-
-Import the repository and set `GROQ_API_KEY` and `HF_TOKEN`. The build downloads the recognition models.
-
-tinyasr is GPL-3.0 and NeuTTS has its own licence. Check both before going public.
 
 ## The avatar
 

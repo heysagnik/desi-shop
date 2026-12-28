@@ -1,4 +1,4 @@
-// Rule-based Meera, used when no LLM key is set or every provider fails.
+// Rule-based Meera, used when no Groq key is set or every model fails.
 import type { Occasion, Product } from "@/lib/types";
 
 const OCCASION_WORDS: [Occasion, RegExp][] = [

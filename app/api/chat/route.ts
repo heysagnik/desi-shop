@@ -7,14 +7,10 @@ interface Msg {
   content: string;
 }
 
-const groq = (model: string) => ({ name: "groq", url: "https://api.groq.com/openai/v1", key: () => process.env.GROQ_API_KEY, model: () => model });
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-// Tried in order. Each Groq model has its own rate limit.
-const PROVIDERS = [
-  groq(process.env.LLM_MODEL || "openai/gpt-oss-120b"),
-  groq("openai/gpt-oss-20b"),
-  { name: "inferkit", url: "https://inferkit.sagnik.workers.dev/v1", key: () => process.env.INFERKIT_API_KEY, model: () => process.env.INFERKIT_MODEL },
-];
+// Tried in order. Each model has its own rate limit.
+const MODELS = [process.env.LLM_MODEL || "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 
 const textHeaders = (brain: string) => ({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Brain": brain });
 
@@ -26,15 +22,13 @@ export async function POST(req: Request) {
     .slice(-16)
     .map((m: Msg) => ({ role: m.role, content: m.content.slice(0, 800) }));
 
-  for (const p of PROVIDERS) {
-    const key = p.key();
-    const model = p.model();
-    if (!key || !model) continue;
+  const key = process.env.GROQ_API_KEY;
+  for (const model of key ? MODELS : []) {
     try {
       // The timeout covers connection and headers only, not the stream.
       const timeout = new AbortController();
       const timer = setTimeout(() => timeout.abort(), 5000);
-      const upstream = await fetch(`${p.url}/chat/completions`, {
+      const upstream = await fetch(GROQ_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -57,9 +51,9 @@ export async function POST(req: Request) {
         console.error(`[chat] ${model} sent an empty reply`);
         continue;
       }
-      return new Response(reply.pipeThrough(new TextEncoderStream()), { headers: textHeaders(`${p.name}:${model}`) });
+      return new Response(reply.pipeThrough(new TextEncoderStream()), { headers: textHeaders(`groq:${model}`) });
     } catch (err) {
-      console.error(`[chat] ${p.name} failed:`, (err as Error).name);
+      console.error(`[chat] ${model} failed:`, (err as Error).name);
     }
   }
 
