@@ -215,6 +215,19 @@
     text-align: center;
   }
 
+  .loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.25rem;
+    padding: var(--spacing-gutter);
+    text-align: center;
+    background: var(--color-ivory);
+  }
+
   .loading-thread {
     width: 9rem;
     height: 2px;

@@ -46,12 +46,13 @@ flowchart LR
 - Recommend from the stock by occasion, budget, colour, style and who it's for
 - Show up to four picks and explain any one you tap
 - Browse by category and occasion
+- Say you're ready to check out and get a receipt
 - Animate Meera: lipsync, blinking, namaste and gestures
 - Fit phone and desktop screens
 
 ## Limitations
 
-- **Demo shop:** the products are made up and drawn in code. There is no cart, checkout or payment.
+- **Demo shop:** the products are made up and drawn in code. Checkout shows a receipt, but there is no payment.
 - **English only,** with no Indian-accented stock voice. Indian words can be mispronounced.
 - **Recognition mistakes:** noise or accents can cause wrong words, and speaker echo can be mistaken for you. Headphones help.
 - **No memory:** the chat is lost on reload, and only the last 16 messages are sent to the model.

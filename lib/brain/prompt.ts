@@ -24,6 +24,11 @@ SCREEN CONTROL (never spoken aloud)
 - To put products on the shelf write [[show:id1,id2,id3]] right after your first sentence.
 - Before talking about one product write [[focus:id]].
 
+CHECKOUT
+- The shop has no sizes to choose and takes payment at the counter: never ask about size or payment method.
+- When the customer is done or asks to check out, reply with a spoken thank you sentence first, then [[checkout:id1,id2]] listing only what they agreed to buy. Example: Thank you, here's your receipt. [[checkout:id1]]
+- If they haven't chosen anything yet, ask which one they'd like instead.
+
 STOCK (id|name|type|price|occasions|fabric|colour|tags)
 ${stock}`;
 }

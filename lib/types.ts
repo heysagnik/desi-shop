@@ -48,14 +48,15 @@ export interface SpeakerEvents {
 
 export interface Listener {
   start(): Promise<void>;
+  /** Releases the microphone; the model stays loaded. */
   stop(): void;
+  dispose(): void;
 }
 
 export interface ListenerEvents {
   onPartial?: (text: string) => void;
   /** End of user turn. speechEndedAt is a performance.now() timestamp. */
   onFinal?: (text: string, speechEndedAt: number) => void;
-  onStatus?: (status: string) => void;
   /** The recogniser died after it had started. */
   onLost?: () => void;
 }

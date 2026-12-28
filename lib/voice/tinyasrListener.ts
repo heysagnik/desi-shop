@@ -7,10 +7,11 @@ const SILENCE_MS = 1200;
 
 type WorkerMessage = { type: "ready" } | { type: "events"; events: AsrEvent[] } | { type: "error"; message: string };
 
-export async function createTinyasrListener({ onPartial, onFinal, onStatus, onLost }: ListenerEvents): Promise<Listener> {
+export async function createTinyasrListener({ onPartial, onFinal, onLost }: ListenerEvents): Promise<Listener> {
   const worker = new Worker("/asr/worker.js");
   const transcript = createTranscript();
   let sessionStart = 0;
+  let heard = 0; // samples the model has been given
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const finish = () => {
@@ -31,7 +32,6 @@ export async function createTinyasrListener({ onPartial, onFinal, onStatus, onLo
     timer = setTimeout(finish, SILENCE_MS);
   };
 
-  onStatus?.("Loading Meera's ears (about 35 MB, first visit only)…");
   await new Promise<void>((resolve, reject) => {
     let ready = false;
     const fail = (message: string) => (ready ? onLost?.() : reject(new Error(message)));
@@ -48,10 +48,16 @@ export async function createTinyasrListener({ onPartial, onFinal, onStatus, onLo
     worker.terminate();
     throw err;
   });
-  onStatus?.("");
 
   let stream: MediaStream | null = null;
   let context: AudioContext | null = null;
+
+  const stop = () => {
+    clearTimeout(timer);
+    transcript.clear();
+    stream?.getTracks().forEach((track) => track.stop());
+    void context?.close();
+  };
 
   return {
     async start() {
@@ -60,17 +66,19 @@ export async function createTinyasrListener({ onPartial, onFinal, onStatus, onLo
       await context.audioWorklet.addModule("/asr/pcm-worklet.js");
       const tap = new AudioWorkletNode(context, "pcm");
       tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
-        sessionStart ||= performance.now() - data.length / 16;
+        // The model's clock only runs while it is fed, so realign it after the mic was off.
+        heard += data.length;
+        sessionStart = performance.now() - heard / 16;
         worker.postMessage({ type: "audio", samples: data }, [data.buffer]);
       };
       context.createMediaStreamSource(stream).connect(tap);
       await context.resume();
     },
 
-    stop() {
-      clearTimeout(timer);
-      stream?.getTracks().forEach((track) => track.stop());
-      void context?.close();
+    stop,
+
+    dispose() {
+      stop();
       worker.terminate();
     },
   };

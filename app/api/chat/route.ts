@@ -23,6 +23,7 @@ export async function POST(req: Request) {
     .map((m: Msg) => ({ role: m.role, content: m.content.slice(0, 800) }));
 
   const key = process.env.GROQ_API_KEY;
+  let limited = 0;
   for (const model of key ? MODELS : []) {
     try {
       // The timeout covers connection and headers only, not the stream.
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
       clearTimeout(timer);
       if (!upstream.ok || !upstream.body) {
         console.error(`[chat] ${model} returned ${upstream.status}`);
+        if (upstream.status === 429) limited++;
         continue;
       }
       const reply = await nonEmpty(upstream.body.pipeThrough(new TextDecoderStream()).pipeThrough(sseToText()));
@@ -56,6 +58,8 @@ export async function POST(req: Request) {
       console.error(`[chat] ${model} failed:`, (err as Error).name);
     }
   }
+
+  if (limited === MODELS.length) return new Response("rate limited", { status: 429 });
 
   const userTurns = messages.filter((m) => m.role === "user").map((m) => m.content);
   return new Response(localReply(userTurns, CATALOG), { headers: textHeaders("local-rules") });

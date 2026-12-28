@@ -4,11 +4,12 @@ export interface StreamHandlers {
   onSentence: (sentence: string) => void;
   onShow: (ids: string[]) => void;
   onFocus: (id: string) => void;
+  onCheckout: (ids: string[]) => void;
 }
 
-const TAG = /\[\[\s*(show|focus)\s*:\s*([^\]]*)\]\]/i;
+const TAG = /\[\[\s*(show|focus|checkout)\s*:\s*([^\]]*)\]\]/i;
 
-export function createReplyParser({ onSentence, onShow, onFocus }: StreamHandlers) {
+export function createReplyParser({ onSentence, onShow, onFocus, onCheckout }: StreamHandlers) {
   let raw = "";
   let speech = "";
   let spoken = 0;
@@ -36,7 +37,9 @@ export function createReplyParser({ onSentence, onShow, onFocus }: StreamHandler
       speech += raw.slice(0, m.index);
       raw = raw.slice(m.index! + m[0].length);
       const ids = m[2].split(",").map((s) => s.trim()).filter(Boolean);
-      if (m[1].toLowerCase() === "show") onShow(ids);
+      const command = m[1].toLowerCase();
+      if (command === "show") onShow(ids);
+      else if (command === "checkout") onCheckout(ids);
       else if (ids[0]) onFocus(ids[0]);
     }
     // Hold back a possibly unfinished tag.
