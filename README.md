@@ -2,6 +2,27 @@
 
 A voice shopping demo. Talk to Meera, a 3D shopkeeper who asks about the occasion, your budget and your taste, then shows clothes that fit and tells you about them.
 
+**[Watch the demo video](video.mp4)** (2 minutes)
+
+## Project note
+
+**Who it's for, and why this use case.** 
+Its for the D2C Indian brands who want to improve their customer experience with avatar interacting live with the customer bringing the same tradional experience of a shopkeeper to the online world. without the shop keeper site feels less lively.So I picked this use case to show how a voice assistant can be used to improve the customer experience.
+
+
+**What broke, and what I did about it.**
+- One sentence sometimes reached the model twice. The recognizer confirmed words after they had been sent, with new timestamps, so I now match the last sent word too.
+- Tapping the mic while it loaded started a second listener. Extra taps are now ignored.
+- Replies were long and full of filler Hindi. I limited them to one or two plain sentences.
+- Meera offered sizes and cash payment that didn't exist. I told the prompt what the shop has and added a receipt page.
+- NeuTTS ran in the browser, but was too slow on fewer CPU threads, so it stayed on the server.
+
+**What the other person said or did when they tried it.** the other person said the avatar was very lively , the voice quality could be improved. (I too agree)
+
+**With one more week.** Within a week, i would devlope avatar agent as a plug and play solution for D2C brands to integrate directly into their website and improve the customer experience.
+
+**Tools and AI systems.** Built with Claude Code in OpenCode (Claude Sonnet and Opus). The app runs on `gpt-oss` through Groq, tinyasr for speech to text and NeuTTS Mini 1 for the voice, with Next.js, three.js and the Microsoft Rocketbox avatar.
+
 ## Architecture
 
 ```mermaid
