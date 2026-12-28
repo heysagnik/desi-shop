@@ -2,7 +2,9 @@
 
 A voice shopping demo. Talk to Meera, a 3D shopkeeper who asks about the occasion, your budget and your taste, then shows clothes that fit and tells you about them.
 
-**[Watch the demo video](video.mp4)** (2 minutes)
+[![Meera showing an Anarkali suit](public/demo-poster.jpg)](https://cdn.jsdelivr.net/gh/heysagnik/desi-shop@main/video.mp4)
+
+**[Play the demo video](https://cdn.jsdelivr.net/gh/heysagnik/desi-shop@main/video.mp4)** (2 minutes)
 
 ## Project note
 
@@ -79,10 +81,9 @@ flowchart LR
 - **No memory:** the chat is lost on reload, and only the last 16 messages are sent to the model.
 - **Rate limits:** Groq's free tier allows 8,000 tokens a minute per model, about five turns. After that, replies can be slower or simpler.
 - **Slow first use:** the browser downloads about 35 MB for speech recognition, and the voice model takes time to load.
-- **Not yet tested:** a Vercel deployment and real phones.
 - **No abuse protection:** `/api/chat` and `/api/speak` have no rate limit, so anyone can spend your quota.
 
-## Run locally (Windows)
+## Run locally
 
 Needs Node and Python. Create `.env.local` with `GROQ_API_KEY` and `HF_TOKEN` (accept the NeuTTS Mini 1 terms on Hugging Face first).
 
